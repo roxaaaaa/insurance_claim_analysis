@@ -59,8 +59,27 @@ LEFT JOIN fremtpl2_freq f on f.IDpol = s.IDpol
 WHERE f.IDpol IS NULL; 
 
 
+SELECT CASE WHEN ClaimNb > claim_rows THEN 1,
+			WHEN ClaimNb = claim_rows THEN 2, 
+			ELSE 3 END AS 
+FROM fremtpl2_joined
 
-
+WITH fremtpl2_joined AS (
+    SELECT
+    IDpol, claim_rows,  ClaimNb,
+        CASE
+            WHEN ClaimNb > claim_rows THEN '1'
+            WHEN ClaimNb = claim_rows THEN '2'
+            ELSE '3'
+        END AS claims_numb_diff
+    FROM fremtpl2_joined
+)
+SELECT
+    COUNT(IDpol), ANY_VALUE(claim_rows ) , ANY_VALUE(ClaimNb )
+FROM fremtpl2_joined
+GROUP BY claims_numb_diff;
+-- 9 117 polcicies - claim counted but no record
+-- no NULL , no more records than claims categories presented
  --- WRONG LOGIC BC  1. claims whose policy is not in the policy list were dropped -  solution use COALESCE() 
 --- 2. extra rows bc some policies have a few claims  - solution sum (their claim amount)
 
