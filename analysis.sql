@@ -59,28 +59,44 @@ LEFT JOIN fremtpl2_freq f on f.IDpol = s.IDpol
 WHERE f.IDpol IS NULL; 
 
 
-SELECT CASE WHEN ClaimNb > claim_rows THEN 1,
-			WHEN ClaimNb = claim_rows THEN 2, 
-			ELSE 3 END AS 
-FROM fremtpl2_joined
-
-WITH fremtpl2_joined AS (
+WITH labelling AS (
     SELECT
     IDpol, claim_rows,  ClaimNb,
         CASE
-            WHEN ClaimNb > claim_rows THEN '1'
+            WHEN ClaimNb > claim_rows THEN '1' 
             WHEN ClaimNb = claim_rows THEN '2'
-            ELSE '3'
+            ELSE '3' 
         END AS claims_numb_diff
     FROM fremtpl2_joined
+    GROUP BY ClaimNb, claim_rows
 )
 SELECT
-    COUNT(IDpol), ANY_VALUE(claim_rows ) , ANY_VALUE(ClaimNb )
-FROM fremtpl2_joined
+     claims_numb_diff,  -- only 1 and 2 groups
+     COUNT(*) AS numb_rows, -- 9117 for 1st, 668896 for 2nd 
+     MAX(IDpol), 
+     MIN(IDpol), 
+     AVG(claim_rows)  -- 0.0001 for 1st, 0.0395 for 2nd , by mu;ltiplying 2 avg by numb
+FROM labelling
 GROUP BY claims_numb_diff;
+
+
+
+-- GROUP 2 contributes no difference bc 2 counts are equal, 
+-- However group 1 contributes 36102 - 26444 = 9658
+
+-- MIN and MAX used to show the range of a group. 'Where in the data do these policies sit?'
+
+-- 9658/9117 = 1.06 
+
+
+
+
+
+
+
 -- 9 117 polcicies - claim counted but no record
 -- no NULL , no more records than claims categories presented
- --- WRONG LOGIC BC  1. claims whose policy is not in the policy list were dropped -  solution use COALESCE() 
+--- WRONG LOGIC BC  1. claims whose policy is not in the policy list were dropped -  solution use COALESCE() 
 --- 2. extra rows bc some policies have a few claims  - solution sum (their claim amount)
 
 /*CREATE TABLE fremtpl2_joined AS
